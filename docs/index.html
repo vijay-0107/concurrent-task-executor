@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concurrent Task Executor</title>
+  <style>
+    :root { --ink:#14213d; --muted:#5f6c7b; --bg:#f6f8fb; --line:#dce3ea; --a:#0f766e; --b:#7c3aed; --c:#d97706; }
+    * { box-sizing:border-box; } body { margin:0; font-family:Inter,Segoe UI,Arial,sans-serif; background:var(--bg); color:var(--ink); }
+    header { padding:56px 7vw 32px; background:linear-gradient(135deg,#102a43,#0f766e); color:white; }
+    nav { display:flex; gap:12px; flex-wrap:wrap; margin-top:24px; } nav a { color:white; text-decoration:none; border:1px solid rgba(255,255,255,.35); padding:9px 12px; border-radius:6px; }
+    h1 { margin:0; font-size:clamp(2rem,5vw,4.8rem); letter-spacing:0; } h2 { margin:0 0 14px; } p { color:var(--muted); line-height:1.65; } header p { color:#dbeafe; max-width:900px; font-size:1.08rem; }
+    main { max-width:1180px; margin:auto; padding:34px 20px 60px; } section { margin:28px 0; }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; } .two { grid-template-columns:1fr 1fr; }
+    .card { background:white; border:1px solid var(--line); border-radius:8px; padding:18px; box-shadow:0 10px 28px rgba(15,23,42,.06); }
+    .metric strong { display:block; font-size:2rem; color:var(--a); } .metric span { color:var(--muted); }
+    pre { overflow:auto; padding:18px; background:#0b1220; color:#d1fae5; border-radius:8px; line-height:1.45; }
+    button,input,select { font:inherit; } button { border:0; background:var(--ink); color:white; padding:10px 14px; border-radius:6px; cursor:pointer; } input,select { width:100%; padding:10px; border:1px solid var(--line); border-radius:6px; }
+    .controls { display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end; } .log { min-height:160px; background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:12px; }
+    .pill { display:inline-block; margin:4px 6px 4px 0; padding:6px 9px; border-radius:999px; background:#eef6ff; color:#1d4ed8; font-size:.9rem; }
+    footer { padding:24px 7vw; border-top:1px solid var(--line); color:var(--muted); }
+    @media (max-width:800px){ .grid,.two,.controls{ grid-template-columns:1fr; } header{ padding-top:36px; } }
+  </style>
+</head>
+<body>
+<header>
+  <p>Java 17 / concurrency / lock-free queues</p>
+  <h1>Concurrent Task Executor</h1>
+  <p>A thread-safe task executor with priority scheduling, local worker deques, work stealing, futures, and benchmark-ready throughput tests.</p>
+  <nav><a href="#demo">Live demo</a><a href="#architecture">Architecture</a><a href="https://github.com/vijay-0107/concurrent-task-executor">Source</a></nav>
+</header>
+<main>
+  <section class="grid">
+    <div class="card metric"><strong>Java 17</strong><span>Maven CI validates tests on every push.</span></div>
+    <div class="card metric"><strong>1K+</strong><span>Concurrent task test coverage.</span></div>
+    <div class="card metric"><strong>CAS</strong><span>Lock-free queue and work-stealing primitives.</span></div>
+  </section>
+  <section id="architecture" class="card">
+    <h2>System Shape</h2>
+    <pre>submit() -> global priority queue -> worker local deque -> execute future
+                  ^                         |
+                  |                         v
+              overflow              idle workers steal</pre>
+    <p>Tasks are ordered by priority, then sequence. Workers keep cache-warm local work and steal from peers when they run dry.</p>
+  </section>
+  <section id="demo" class="grid two">
+    <div class="card">
+      <h2>Priority Simulator</h2>
+      <div class="controls">
+        <label>Task name<input id="taskName" value="risk-calc"></label>
+        <label>Priority<select id="priority"><option value="10">High</option><option value="5">Medium</option><option value="1">Low</option></select></label>
+        <button id="add">Add</button>
+      </div>
+      <p><button id="run">Run scheduler</button></p>
+      <div id="queue"></div>
+    </div>
+    <div class="card">
+      <h2>Execution Log</h2>
+      <div class="log" id="log">Add tasks, then run the scheduler.</div>
+    </div>
+  </section>
+  <section class="card"><h2>Resume Proof Points</h2><p><span class="pill">Work stealing</span><span class="pill">Future-based results</span><span class="pill">JMH-ready benchmarks</span><span class="pill">JUnit coverage</span></p></section>
+</main>
+<footer>GitHub Pages demo for resume review. Build proof runs in GitHub Actions.</footer>
+<script>
+const tasks=[{name:'market-data',priority:10},{name:'daily-report',priority:1},{name:'risk-grid',priority:5}];
+function render(){queue.innerHTML=tasks.map(t=>`<span class="pill">${t.name} / p${t.priority}</span>`).join('');}
+add.onclick=()=>{tasks.push({name:taskName.value||'task',priority:Number(priority.value)});render();};
+run.onclick=()=>{const ordered=[...tasks].sort((a,b)=>b.priority-a.priority);log.innerHTML=ordered.map((t,i)=>`${i+1}. worker-${i%4} executed ${t.name} (priority ${t.priority})`).join('<br>');};
+render();
+</script>
+</body>
+</html>
